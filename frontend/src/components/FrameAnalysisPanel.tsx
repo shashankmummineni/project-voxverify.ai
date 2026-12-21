@@ -1,88 +1,85 @@
 'use client';
 
 import React from 'react';
-import { AlertCircle, CheckCircle2, UserCheck, UserX } from 'lucide-react';
-import { TimelineItem } from './VideoTimeline';
+import { CheckCircle2, UserCheck, UserX } from 'lucide-react';
+import type { TimelineItem } from '@/lib/types';
 
 interface FrameAnalysisPanelProps {
   timeline: TimelineItem[];
-  onSeek: (timestampSec: number) => void;
+  onSeek?: (timestampSec: number) => void;
 }
 
 export const FrameAnalysisPanel: React.FC<FrameAnalysisPanelProps> = ({ timeline, onSeek }) => {
-  const higherScoringSegments = timeline.filter((item) => item.score > 0.50);
+  const flagged = timeline.filter((item) => item.score > 0.5);
 
   return (
-    <div className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-        <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-          Frame Analysis Panel
+    <div className="surface-panel space-y-4 p-4">
+      <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
+          Flagged Segments &amp; Frame Evidence
         </h4>
-        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-          {higherScoringSegments.length} Segments Flagged
+        <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
+          {flagged.length} segment{flagged.length === 1 ? '' : 's'} &gt; 0.50
         </span>
       </div>
 
-      {higherScoringSegments.length === 0 ? (
-        <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 rounded-lg flex items-center gap-3 text-emerald-800 dark:text-emerald-300 text-xs">
-          <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span>No suspicious frame segments detected in this recording. All analyzed frames exhibit natural consistency metrics.</span>
+      {flagged.length === 0 ? (
+        <div className="flex items-center gap-2.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3.5 text-xs text-emerald-300">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+          <span>No segments scored above 0.50 in this analysis.</span>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1">
-          {higherScoringSegments.map((item, idx) => (
-            <div
+        <div className="grid max-h-96 grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+          {flagged.map((item, idx) => (
+            <button
               key={idx}
-              onClick={() => onSeek(item.timestamp_sec)}
-              className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-xl hover:border-blue-500 transition cursor-pointer flex gap-3 items-center group"
+              type="button"
+              onClick={() => onSeek && onSeek(item.timestamp_sec)}
+              className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-left transition hover:border-blue-500/40 hover:bg-white/[0.04]"
             >
               {item.face_crop_b64 ? (
                 <img
                   src={item.face_crop_b64}
-                  alt={`Frame ${item.timestamp_str}`}
-                  className="w-16 h-16 rounded-lg object-cover bg-slate-200 dark:bg-slate-700 flex-shrink-0 border border-slate-300 dark:border-slate-600"
+                  alt={`Face crop at ${item.timestamp_str}`}
+                  className="h-14 w-14 shrink-0 rounded-lg border border-white/[0.1] object-cover"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-lg bg-slate-200 dark:bg-slate-700 flex flex-col items-center justify-center text-slate-400 text-xs flex-shrink-0">
-                  <span>No Face</span>
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] font-mono text-[10px] text-zinc-500">
+                  {item.timestamp_str}
                 </div>
               )}
 
-              <div className="flex-1 min-w-0 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
-                    {item.timestamp_str}
-                  </span>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-semibold text-white">{item.timestamp_str}</span>
                   <span
-                    className={`text-xs font-bold px-2 py-0.5 rounded ${
+                    className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ${
                       item.score > 0.65
-                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
-                        : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                        ? 'bg-rose-500/15 text-rose-400'
+                        : 'bg-amber-500/15 text-amber-300'
                     }`}
                   >
-                    Score {item.score.toFixed(2)}
+                    {item.score.toFixed(2)}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
                   {item.face_detected ? (
                     <>
-                      <UserCheck className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>Face Detected</span>
+                      <UserCheck className="h-3 w-3 text-emerald-400" />
+                      <span>Face detected</span>
                     </>
                   ) : (
                     <>
-                      <UserX className="w-3.5 h-3.5 text-slate-400" />
-                      <span>No Face Detected</span>
+                      <UserX className="h-3 w-3 text-zinc-500" />
+                      <span>No face crop</span>
                     </>
                   )}
                 </div>
 
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 italic">
-                  "{item.observation}"
-                </p>
+                <p className="line-clamp-2 text-[11px] text-zinc-400">{item.observation}</p>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}

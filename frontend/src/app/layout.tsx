@@ -1,28 +1,18 @@
 import './globals.css';
 import React from 'react';
-import { Navbar } from '@/components/Navbar';
-import { BottomNav } from '@/components/BottomNav';
-import { AiStatusBadge } from '@/components/AiStatusBadge';
+import { AuthProvider } from '@/context/AuthContext';
 
 export const metadata = {
-  title: 'VoxVerify AI - Voice & Video Deepfake Verification',
-  description: 'Security-focused dual audio & video AI deepfake verification engine',
+  title: 'VoxVerifyAI 3.0 — AI Deepfake, Digital Identity & LiveCall Security',
+  description:
+    'Privacy-first multimodal deepfake verification platform powered by real PyTorch audio and vision models, explainable reports, and LiveCall Shield.',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col pb-20 md:pb-6">
-        <AiStatusBadge />
-        <Navbar />
-        <main className="flex-1 max-w-5xl w-full mx-auto p-4 md:p-6 space-y-6">
-          {children}
-        </main>
-        <BottomNav />
+    <html lang="en" className="dark">
+      <body className="font-sans bg-[#07080a] text-zinc-100 antialiased selection:bg-blue-500/30 selection:text-white">
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

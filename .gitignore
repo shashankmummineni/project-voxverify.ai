@@ -7,13 +7,33 @@ git/
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
 
-# Build outputs
+# Environment & Secrets (never commit real secrets)
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Local Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Build outputs & caches
 .next/
 frontend/.next/
+.vercel/
+frontend/.vercel/
 dist/
 build/
 out/
+*.tsbuildinfo
 
 # Temporary files & uploaded media
 *.wav
@@ -24,3 +44,7 @@ out/
 voxverify_voice_*/
 voxverify_video_*/
 voxverify_mm_*/
+vv_voice_*/
+vv_video_*/
+vv_mm_*/
+vv_lc_*/

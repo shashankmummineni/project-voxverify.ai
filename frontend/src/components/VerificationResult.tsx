@@ -1,184 +1,259 @@
 'use client';
 
 import React from 'react';
-import { ShieldCheck, ShieldAlert, AlertCircle, RefreshCw, FileText, Info } from 'lucide-react';
-import { VideoTimeline, TimelineItem } from './VideoTimeline';
+import Link from 'next/link';
+import {
+  ShieldCheck,
+  ShieldAlert,
+  AlertCircle,
+  Download,
+  Printer,
+  RefreshCw,
+  Info,
+  ExternalLink,
+  CheckCircle2,
+  Waves,
+  Activity,
+} from 'lucide-react';
+import type { VerificationResult as ResultData } from '@/lib/types';
+import { formatBytes, formatDate, riskBadgeClasses } from '@/lib/api';
+import { VideoTimeline } from './VideoTimeline';
 import { FrameAnalysisPanel } from './FrameAnalysisPanel';
 
-export interface VerificationResultData {
-  id: string;
-  verification_type: string;
-  overall_assessment: string;
-  overall_score: number;
-  audio_score?: number | null;
-  video_score?: number | null;
-  face_detected: boolean;
-  duration_sec: number;
-  frames_analyzed: number;
-  modality_status: string;
-  fusion_explanation?: string;
-  timeline: TimelineItem[];
-  suspicious_segments: TimelineItem[];
-  created_at: string;
-  is_demo?: boolean;
-  disclaimer: string;
-  fileName?: string;
-  fileType?: string;
-}
-
 interface VerificationResultProps {
-  result: VerificationResultData;
+  result: ResultData;
   onSeek?: (timestampSec: number) => void;
   onReset?: () => void;
+  showReportLink?: boolean;
 }
 
-export const VerificationResult: React.FC<VerificationResultProps> = ({ result, onSeek, onReset }) => {
+export const VerificationResult: React.FC<VerificationResultProps> = ({
+  result,
+  onSeek,
+  onReset,
+  showReportLink = true,
+}) => {
   const isManipulated = result.overall_assessment === 'Potentially manipulated';
   const isAuthentic = result.overall_assessment === 'Likely authentic';
-  const confidencePct = (result.overall_score * 100).toFixed(1);
+  const scorePct = result.overall_score !== null ? `${(result.overall_score * 100).toFixed(1)}%` : 'N/A';
+
+  const handleDownloadJson = () => {
+    const clean = {
+      ...result,
+      timeline: result.timeline.map(({ face_crop_b64, ...rest }) => rest),
+      suspicious_segments: result.suspicious_segments.map(({ face_crop_b64, ...rest }) => rest),
+    };
+    const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `voxverify-report-${result.id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <div className="w-full space-y-6">
-      {/* Caller Security Primary Header Card */}
-      <div
-        className={`rounded-2xl p-6 border shadow-md transition-all ${
-          isManipulated
-            ? 'bg-rose-50/90 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/50'
-            : isAuthentic
-            ? 'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50'
-            : 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/50'
-        }`}
-      >
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b pb-4 border-slate-200/60 dark:border-slate-800">
-          <div className="flex items-center gap-3">
+    <div className="space-y-5">
+      {/* Header Summary Card */}
+      <div className="surface-card space-y-5 p-6">
+        <div className="flex flex-col justify-between gap-4 border-b border-white/[0.07] pb-5 md:flex-row md:items-center">
+          <div className="flex items-start gap-3.5">
             <div
-              className={`w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-md ${
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${
                 isManipulated
-                  ? 'bg-rose-600 shadow-rose-600/30'
+                  ? 'border-rose-500/30 bg-rose-500/10 text-rose-400'
                   : isAuthentic
-                  ? 'bg-emerald-600 shadow-emerald-600/30'
-                  : 'bg-amber-500 shadow-amber-500/30'
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+                  : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
               }`}
             >
               {isManipulated ? (
-                <ShieldAlert className="w-7 h-7" />
+                <ShieldAlert className="h-6 w-6" />
               ) : isAuthentic ? (
-                <ShieldCheck className="w-7 h-7" />
+                <ShieldCheck className="h-6 w-6" />
               ) : (
-                <AlertCircle className="w-7 h-7" />
+                <AlertCircle className="h-6 w-6" />
               )}
             </div>
 
-            <div>
-              <span className="text-xs uppercase font-bold tracking-widest text-slate-500 dark:text-slate-400">
-                {result.verification_type.toUpperCase()} VERIFICATION RESULT
-              </span>
-              <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                {result.overall_assessment}
-              </h2>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                  {result.verification_type} verification
+                </span>
+                <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${riskBadgeClasses(result.overall_assessment)}`}>
+                  {result.modality_status}
+                </span>
+                {result.is_demo && (
+                  <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
+                    DEMO RESULT — NOT REAL AI
+                  </span>
+                )}
+              </div>
+              <h2 className="text-2xl font-bold tracking-tight text-white">{result.overall_assessment}</h2>
+              <p className="font-mono text-[11px] text-zinc-500">
+                {result.file_name} · {result.file_type || 'media'} · {formatBytes(result.file_size_bytes)} · {formatDate(result.created_at)}
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200 border border-blue-200 dark:border-blue-700">
-              {result.modality_status}
-            </span>
-
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <button type="button" onClick={handleDownloadJson} className="btn-secondary !px-3 !py-2 !text-xs">
+              <Download className="h-3.5 w-3.5" /> JSON
+            </button>
+            <button type="button" onClick={() => window.print()} className="btn-secondary !px-3 !py-2 !text-xs">
+              <Printer className="h-3.5 w-3.5" /> Print / PDF
+            </button>
+            {showReportLink && result.id !== 'ephemeral' && (
+              <Link href={`/reports/${result.id}`} className="btn-secondary !px-3 !py-2 !text-xs">
+                <ExternalLink className="h-3.5 w-3.5" /> Full report
+              </Link>
+            )}
             {onReset && (
-              <button
-                onClick={onReset}
-                className="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Verify Another File</span>
+              <button type="button" onClick={onReset} className="btn-primary !px-3 !py-2 !text-xs">
+                <RefreshCw className="h-3.5 w-3.5" /> Verify another
               </button>
             )}
           </div>
         </div>
 
-        {/* Media Metadata Info Bar */}
-        {(result.fileName || result.fileType) && (
-          <div className="mt-3 flex items-center gap-4 text-xs text-slate-600 dark:text-slate-400 font-mono bg-white/50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200/50 dark:border-slate-800">
-            <div className="flex items-center gap-1.5 truncate">
-              <FileText className="w-4 h-4 text-blue-600 flex-shrink-0" />
-              <span className="font-semibold text-slate-900 dark:text-white truncate">
-                {result.fileName || 'Uploaded File'}
-              </span>
+        {/* Metrics Grid */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="surface-panel p-3.5">
+            <p className="text-[11px] text-zinc-500">Uncalibrated score</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-white">{scorePct}</p>
+            <p className="font-mono text-[10px] text-zinc-500">
+              raw: {result.overall_score !== null ? result.overall_score.toFixed(4) : '—'}
+            </p>
+          </div>
+
+          <div className="surface-panel p-3.5">
+            <p className="text-[11px] text-zinc-500">
+              {result.verification_type === 'voice' ? 'Audio segments' : 'Frames analyzed'}
+            </p>
+            <p className="mt-1 font-mono text-2xl font-bold text-white">
+              {result.verification_type === 'voice' ? result.segments_analyzed : result.frames_analyzed}
+            </p>
+            <p className="font-mono text-[10px] text-zinc-500">{result.processing_time_ms} ms</p>
+          </div>
+
+          <div className="surface-panel p-3.5">
+            <p className="text-[11px] text-zinc-500">Duration</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-white">{result.duration_sec.toFixed(1)}s</p>
+            <p className="text-[10px] text-zinc-500">
+              {result.verification_type === 'voice' ? 'Audio stream' : result.face_detected ? 'Face detected' : 'No face detected'}
+            </p>
+          </div>
+
+          <div className="surface-panel p-3.5">
+            <p className="text-[11px] text-zinc-500">Modality breakdown</p>
+            <div className="mt-1.5 space-y-1 font-mono text-xs text-zinc-300">
+              <div className="flex justify-between">
+                <span className="text-zinc-500">Voice</span>
+                <span>{result.audio_score !== null ? result.audio_score.toFixed(2) : '—'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-zinc-500">Video</span>
+                <span>{result.video_score !== null ? result.video_score.toFixed(2) : '—'}</span>
+              </div>
             </div>
-            {result.fileType && (
-              <span className="text-slate-500 font-sans px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800 text-[10px] uppercase font-bold">
-                {result.fileType}
-              </span>
+          </div>
+        </div>
+
+        {/* Models Used */}
+        <div className="flex flex-wrap gap-3 text-[11px] text-zinc-400">
+          {result.audio_model_used && (
+            <span className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-1 font-mono">
+              Voice model: {result.audio_model_used}
+            </span>
+          )}
+          {result.video_model_used && (
+            <span className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-1 font-mono">
+              Video model: {result.video_model_used}
+            </span>
+          )}
+        </div>
+
+        {/* Explainable AI Reasons */}
+        {result.explainability_reasons.length > 0 && (
+          <div className="surface-panel space-y-2 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
+              Why this result was produced
+            </p>
+            <ul className="space-y-1.5">
+              {result.explainability_reasons.map((reason, idx) => (
+                <li key={idx} className="flex items-start gap-2 text-xs text-zinc-300">
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-400" />
+                  <span>{reason}</span>
+                </li>
+              ))}
+            </ul>
+            {result.fusion_explanation && (
+              <p className="border-t border-white/[0.06] pt-2 text-[11px] text-zinc-500">
+                {result.fusion_explanation}
+              </p>
             )}
           </div>
         )}
 
-        {/* Security Metrics Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
-          <div className="bg-white/80 dark:bg-slate-900/80 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Confidence Score</span>
-            <p className="text-2xl font-extrabold text-slate-900 dark:text-white font-mono mt-0.5">
-              {confidencePct}%
-            </p>
-            <span className="text-[10px] text-slate-400 font-mono">Raw Score: {result.overall_score.toFixed(2)}</span>
-          </div>
+        {/* Signal Quality & Lip-Sync */}
+        {(result.signal_quality || result.lip_sync?.available) && (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {result.signal_quality && (
+              <div className="surface-panel space-y-2 p-4">
+                <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+                  <Waves className="h-4 w-4 text-blue-400" />
+                  Audio Signal Quality
+                </div>
+                <div className="grid grid-cols-2 gap-2 font-mono text-[11px] text-zinc-400">
+                  <span>Status: <strong className="text-zinc-200">{result.signal_quality.quality_status}</strong></span>
+                  <span>SNR est.: <strong className="text-zinc-200">{result.signal_quality.snr_estimate_db} dB</strong></span>
+                  <span>Speech ratio: <strong className="text-zinc-200">{Math.round((result.signal_quality.speech_activity_ratio || 0) * 100)}%</strong></span>
+                  <span>RMS level: <strong className="text-zinc-200">{result.signal_quality.rms_db} dB</strong></span>
+                </div>
+              </div>
+            )}
 
-          <div className="bg-white/80 dark:bg-slate-900/80 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Frames Analyzed</span>
-            <p className="text-2xl font-extrabold text-slate-900 dark:text-white font-mono mt-0.5">
-              {result.frames_analyzed}
-            </p>
-          </div>
-
-          <div className="bg-white/80 dark:bg-slate-900/80 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Face Detected</span>
-            <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">
-              {result.face_detected ? 'Yes' : 'No'}
-            </p>
-          </div>
-
-          <div className="bg-white/80 dark:bg-slate-900/80 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Duration</span>
-            <p className="text-2xl font-extrabold text-slate-900 dark:text-white font-mono mt-0.5">
-              {result.duration_sec.toFixed(1)} <span className="text-xs text-slate-500">sec</span>
-            </p>
-          </div>
-        </div>
-
-        {result.fusion_explanation && (
-          <div className="mt-4 p-3 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-900/40 rounded-lg text-xs text-blue-900 dark:text-blue-200 flex items-start gap-2">
-            <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
-            <span>{result.fusion_explanation}</span>
+            {result.lip_sync && (
+              <div className="surface-panel space-y-2 p-4">
+                <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+                  <Activity className="h-4 w-4 text-violet-400" />
+                  Lip-Sync Consistency Indicator
+                </div>
+                <p className="text-xs text-zinc-300">{result.lip_sync.note}</p>
+                {result.lip_sync.available && (
+                  <p className="font-mono text-[11px] text-zinc-500">
+                    Correlation r={result.lip_sync.correlation} · Samples={result.lip_sync.samples_compared}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {/* Interactive Video Timeline */}
-      {result.timeline && result.timeline.length > 0 && (
-        <VideoTimeline timeline={result.timeline} onSeek={(sec) => onSeek && onSeek(sec)} />
+      {/* Timelines */}
+      {result.timeline.length > 0 && (
+        <VideoTimeline
+          timeline={result.timeline}
+          title={result.verification_type === 'voice' ? 'Audio Segment Score Timeline' : 'Frame-Level Manipulation Score Timeline'}
+          onSeek={onSeek}
+        />
       )}
 
-      {/* Frame Analysis Panel */}
-      {result.timeline && result.timeline.length > 0 && (
-        <FrameAnalysisPanel timeline={result.timeline} onSeek={(sec) => onSeek && onSeek(sec)} />
+      {result.verification_type === 'multimodal' && result.audio_timeline.length > 0 && (
+        <VideoTimeline
+          timeline={result.audio_timeline}
+          title="Audio Stream Segment Score Timeline"
+        />
       )}
 
-      {/* Bottom Reset Action */}
-      {onReset && (
-        <div className="flex justify-center pt-2">
-          <button
-            onClick={onReset}
-            className="py-3 px-6 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold transition flex items-center gap-2 shadow-lg shadow-blue-700/20"
-          >
-            <RefreshCw className="w-4 h-4" />
-            <span>Verify Another File</span>
-          </button>
-        </div>
-      )}
+      {/* Frame / Segment Evidence */}
+      {result.timeline.length > 0 && <FrameAnalysisPanel timeline={result.timeline} onSeek={onSeek} />}
 
-      {/* Standard Probabilistic Assessment Disclaimer */}
-      <div className="p-4 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl flex items-start gap-3 text-xs text-slate-600 dark:text-slate-400">
-        <Info className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
+      {/* Honest Disclaimer */}
+      <div className="flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5 text-xs text-zinc-400">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
         <span>{result.disclaimer}</span>
       </div>
     </div>

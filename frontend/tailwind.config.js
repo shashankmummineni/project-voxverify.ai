@@ -8,23 +8,29 @@ module.exports = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-inter)', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['var(--font-jetbrains-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
       colors: {
-        cyber: {
-          cyan: '#00f0ff',
-          blue: '#0066ff',
-          pink: '#ff00a0',
-          purple: '#9900ff',
-          dark: '#030712',
-          card: 'rgba(5, 12, 30, 0.85)',
-          border: 'rgba(0, 240, 255, 0.35)',
+        obsidian: {
+          950: '#07080a',
+          900: '#0b0d11',
+          850: '#101319',
+          800: '#151922',
+          700: '#1f2430',
+        },
+        accent: {
+          emerald: '#10b981',
+          blue: '#3b82f6',
+          violet: '#8b5cf6',
         },
       },
-      boxShadow: {
-        'cyber-blue': '0 0 25px rgba(0, 240, 255, 0.35)',
-        'cyber-pink': '0 0 25px rgba(255, 0, 160, 0.35)',
-        'cyber-card': '0 12px 40px 0 rgba(0, 0, 0, 0.85), inset 0 0 20px rgba(0, 240, 255, 0.15)',
-      }
+      backgroundImage: {
+        'grid-subtle':
+          'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
+      },
     },
   },
   plugins: [],
-}
+};

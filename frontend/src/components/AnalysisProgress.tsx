@@ -1,70 +1,26 @@
 'use client';
 
 import React from 'react';
-import { Loader2, CheckCircle2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 interface AnalysisProgressProps {
   stage: string;
-  progressPct: number;
 }
 
-export const AnalysisProgress: React.FC<AnalysisProgressProps> = ({ stage, progressPct }) => {
-  const steps = [
-    { name: 'Video validation', minPct: 15 },
-    { name: 'Frame extraction & sampling', minPct: 35 },
-    { name: 'Face detection & alignment', minPct: 60 },
-    { name: 'Real AI model inference', minPct: 85 },
-    { name: 'Aggregation & result generation', minPct: 100 },
-  ];
-
+export const AnalysisProgress: React.FC<AnalysisProgressProps> = ({ stage }) => {
   return (
-    <div className="w-full caller-card space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
-          <h3 className="font-bold text-slate-900 dark:text-white text-sm">
-            AI Verification in Progress...
-          </h3>
+    <div className="surface-card flex items-center gap-4 p-5">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400">
+        <Loader2 className="h-5 w-5 animate-spin" />
+      </div>
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="text-sm font-semibold text-white">Running neural inference…</p>
+        <p className="text-xs text-zinc-400">
+          {stage} — temporary files are deleted automatically immediately after processing.
+        </p>
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="h-full w-2/3 animate-pulse rounded-full bg-gradient-to-r from-blue-500 to-violet-500" />
         </div>
-        <span className="font-mono text-sm font-bold text-blue-600 dark:text-blue-400">
-          {progressPct}%
-        </span>
-      </div>
-
-      <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
-        <div
-          className="bg-blue-600 h-full rounded-full transition-all duration-300"
-          style={{ width: `${progressPct}%` }}
-        />
-      </div>
-
-      <div className="space-y-2 pt-2">
-        {steps.map((step, idx) => {
-          const isDone = progressPct >= step.minPct;
-          const isCurrent = progressPct < step.minPct && (idx === 0 || progressPct >= steps[idx - 1].minPct);
-          return (
-            <div key={idx} className="flex items-center justify-between text-xs">
-              <span
-                className={`${
-                  isDone
-                    ? 'text-slate-900 dark:text-white font-medium'
-                    : isCurrent
-                    ? 'text-blue-600 dark:text-blue-400 font-bold'
-                    : 'text-slate-400 dark:text-slate-600'
-                }`}
-              >
-                {step.name}
-              </span>
-              {isDone ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              ) : isCurrent ? (
-                <Loader2 className="w-3.5 h-3.5 text-blue-600 animate-spin" />
-              ) : (
-                <div className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-700" />
-              )}
-            </div>
-          );
-        })}
       </div>
     </div>
   );

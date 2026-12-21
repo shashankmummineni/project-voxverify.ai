@@ -1,0 +1,27 @@
+# Render Blueprint for VoxVerifyAI 3.0 Backend
+# NOTE: Free tier (512 MB RAM) cannot hold PyTorch + Wav2Vec2 + ViT simultaneously.
+# Use a 2GB+ instance on Render OR deploy backend/Dockerfile to Hugging Face Spaces (free 16 GB RAM CPU Basic).
+services:
+  - type: web
+    name: voxverifyai-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: LOAD_MODELS_ON_STARTUP
+        value: "true"
+      - key: ALLOW_DEMO_MODE
+        value: "false"
+      - key: AUTO_PURGE_TEMP_FILES
+        value: "true"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
